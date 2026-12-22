@@ -23,4 +23,7 @@ pnpm-debug.log*
 # macOS-specific files
 .DS_Store
 
-node_modulesdist-video/
+node_modules
+
+# 投稿用に作った動画
+dist-video/
