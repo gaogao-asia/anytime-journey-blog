@@ -1,4 +1,5 @@
 # 編集カレンダーとネタ帳。
+# 自動生成は月・水・金 (.github/workflows/daily-post.yml)。ほかの曜日のテーマは手動実行で使える。
 # 曜日 (JST) ごとにテーマ・形式・記事末 CTA が決まり、topics の上から未使用のものを 1 本ずつ使う。
 # ネタを足すときは topics に 1 行追加するだけ。使用済みは editorial/used-topics.json に記録される。
 # topics が尽きたテーマは、生成時にモデルが新しい切り口を考える。

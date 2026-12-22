@@ -1,0 +1,137 @@
+name: Post video
+
+# 火・木・土の夜に、在庫の台本 (editorial/videos) を古い順に 1 本ずつ動画にして X に投稿する。
+# そのあと在庫が足りなければ台本を 1 本作る。
+#   既定: 台本の PR を作成 (人が確認してマージすると在庫に入る)
+#   リポジトリ変数 VIDEO_AUTO_PUBLISH が true: デフォルトブランチへ直接コミットして在庫に入れる
+on:
+  schedule:
+    # 火・木・土の 19:23 JST (cron は UTC)
+    - cron: '23 10 * * 2,4,6'
+  workflow_dispatch:
+    inputs:
+      id:
+        description: '投稿する台本の id。空なら在庫の先頭'
+        required: false
+        type: string
+      render_only:
+        description: '動画を作るだけで投稿しない (Artifacts からダウンロードできる)'
+        required: false
+        default: true
+        type: boolean
+
+permissions: {}
+
+concurrency:
+  group: post-video
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # 投稿済みの記録と台本のコミット
+      pull-requests: write # 台本の PR の作成
+    env:
+      BASE_BRANCH: ${{ github.event.repository.default_branch || github.ref_name }}
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch || github.ref_name }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: 依存関係のインストール
+        run: |
+          npm install --global pnpm@10
+          pnpm install --frozen-lockfile
+          if ! command -v ffmpeg > /dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: 動画を作って X に投稿 (X のシークレットが無ければ作るだけ)
+        id: post
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ vars.ELEVENLABS_VOICE_ID }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
+          VIDEO_ID: ${{ inputs.id }}
+          RENDER_ONLY: ${{ inputs.render_only }}
+        run: |
+          args=()
+          if [ -n "$VIDEO_ID" ]; then args+=(--id "$VIDEO_ID"); fi
+          if [ "$RENDER_ONLY" = "true" ]; then args+=(--render-only); fi
+          node scripts/post-video.mjs "${args[@]}"
+
+      - name: 投稿済みを記録
+        # 投稿できたのに記録が残らないと、次回に二重投稿になる
+        if: always() && steps.post.outputs.posted != ''
+        env:
+          POSTED: ${{ steps.post.outputs.posted }}
+        run: |
+          git add editorial/videos
+          git commit -m "動画の投稿を記録: $POSTED [skip ci]"
+          git pull --rebase origin "$BASE_BRANCH"
+          git push origin "HEAD:$BASE_BRANCH"
+
+      - name: 動画を保存 (YouTube ショートなどへの転用と確認用)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: dist-video/v??????????.mp4
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: 確認待ちの台本があるか調べる
+        id: guard
+        if: github.event_name == 'schedule'
+        run: |
+          if git ls-remote --exit-code --heads origin video-script > /dev/null; then
+            echo "確認待ちの台本 (ブランチ video-script) があるため、新しくは作りません"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 台本の補充 (在庫が足りなければ 1 本)
+        id: script
+        if: github.event_name == 'schedule' && steps.guard.outputs.skip != 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
+        run: node scripts/generate-video.mjs
+
+      - name: 台本を在庫に入れる (PR の作成、または直接コミット)
+        if: steps.script.outputs.created != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTO_PUBLISH: ${{ vars.VIDEO_AUTO_PUBLISH }}
+          ID: ${{ steps.script.outputs.created }}
+        run: |
+          git add editorial/videos
+          if [ "$AUTO_PUBLISH" = "true" ]; then
+            git commit -m "動画の台本を追加: $ID [skip ci]"
+            git pull --rebase origin "$BASE_BRANCH"
+            git push origin "HEAD:$BASE_BRANCH"
+          else
+            git switch -c video-script
+            git commit -m "動画の台本を追加: $ID"
+            git push origin video-script
+            {
+              echo "マージすると在庫に入り、火・木・土の夜に古い順で投稿されます。マージ後はブランチを削除してください。"
+              echo
+              echo '```json'
+              cat "editorial/videos/$ID.json"
+              echo '```'
+            } > "$RUNNER_TEMP/body.md"
+            gh pr create --base "$BASE_BRANCH" --head video-script --title "動画の台本: $ID" --body-file "$RUNNER_TEMP/body.md"
+          fi

@@ -1,12 +1,12 @@
 name: Daily post
 
-# 毎日 1 本、記事を生成して公開する。
+# 月・水・金に 1 本ずつ、記事を生成して公開する (火・木・土は post-video.yml が動画を投稿する)。
 #   既定: PR を作成 (人が確認してマージ)
 #   リポジトリ変数 AUTO_PUBLISH が true: デフォルトブランチへ直接コミットして公開し、X にも投稿
 on:
   schedule:
-    # 毎日 06:17 JST (cron は UTC)
-    - cron: '17 21 * * *'
+    # 月・水・金の 06:17 JST (cron は UTC なので前日の日・火・木)
+    - cron: '17 21 * * 0,2,4'
   workflow_dispatch:
     inputs:
       theme:
