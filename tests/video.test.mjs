@@ -15,6 +15,7 @@ import {
 	validateVideo,
 	videoQueue
 } from '../scripts/lib/video-script.mjs'
+import { createNarrator, savedNarrator } from '../scripts/lib/tts.mjs'
 import { postTweet, uploadVideo } from '../scripts/lib/x.mjs'
 
 const ctx = { limits: loadVideoConfig(ROOT).limits, rules: loadRules(ROOT) }
@@ -177,4 +178,28 @@ test('postTweet: 動画を付けて投稿する', async () => {
 	}
 	assert.deepEqual(await postTweet('x', credentials, fetchImpl, ['99']), { id: '5' })
 	assert.deepEqual(body, { text: 'x', media: { media_ids: ['99'] } })
+})
+
+test('読み上げ: 日本語を指定し、キーが無ければ使わない', async () => {
+	assert.equal(createNarrator({}), null)
+	let body
+	const fetchImpl = async (_url, init) => {
+		body = JSON.parse(init.body)
+		return { ok: true, arrayBuffer: async () => new ArrayBuffer(2) }
+	}
+	const audio = await createNarrator({ ELEVENLABS_API_KEY: 'k' }, fetchImpl)('脚トレ')
+	assert.equal(audio.length, 2)
+	assert.equal(body.language_code, 'ja')
+	assert.notEqual(body.model_id, 'eleven_multilingual_v2')
+})
+
+test('読み上げの保存: 同じ文は保存した音声を使い、キーも要らない', async () => {
+	const dir = path.join(tempRoot(), 'audio')
+	let calls = 0
+	const narrate = async (text) => Buffer.from(`${text}${(calls += 1)}`)
+	assert.equal(savedNarrator(dir, ['あ'], null), null)
+	await savedNarrator(dir, ['あ'], narrate, { save: true })('あ')
+	assert.equal(String(await savedNarrator(dir, ['あ'], null)('あ')), 'あ1')
+	assert.equal(savedNarrator(dir, ['あ', 'い'], null), null)
+	assert.equal(calls, 1)
 })

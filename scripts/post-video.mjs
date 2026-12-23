@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // 在庫の先頭の台本を動画にして X に投稿する。
-//   node scripts/post-video.mjs [--id <id>] [--render-only] [--out <dir>]
+//   node scripts/post-video.mjs [--id <id>] [--render-only] [--save-audio] [--out <dir>]
 // 環境変数: X_API_KEY ほか (無ければ動画を作るだけ), ELEVENLABS_API_KEY (無ければ音声なし), ELEVENLABS_VOICE_ID
 // 投稿したら台本に postedAt / tweetId を書く。これが二重投稿防止の記録になる。
 import fs from 'node:fs'
+import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { ROOT } from './lib/paths.mjs'
 import { loadRules } from './lib/posts.mjs'
-import { createNarrator } from './lib/tts.mjs'
+import { createNarrator, savedNarrator } from './lib/tts.mjs'
 import { renderVideo } from './lib/video-render.mjs'
 import {
 	composeVideoTweet,
@@ -23,6 +24,7 @@ const { values } = parseArgs({
 	options: {
 		id: { type: 'string' },
 		'render-only': { type: 'boolean', default: false },
+		'save-audio': { type: 'boolean', default: false },
 		out: { type: 'string', default: 'dist-video' }
 	}
 })
@@ -42,9 +44,13 @@ try {
 	if (errors.length)
 		throw new Error(`台本の検証に失敗しました:\n${errors.map((e) => `  - ${e}`).join('\n')}`)
 
+	const texts = [data.hook, ...data.points, data.cta].map((scene) => scene.narration)
+	const narrate = savedNarrator(path.join(ROOT, 'editorial/videos/audio'), texts, createNarrator(), {
+		save: values['save-audio']
+	})
 	const { file, duration, narrated } = await renderVideo(data, {
 		outDir: values.out,
-		narrate: createNarrator()
+		narrate
 	})
 	console.log(`${file} (${duration.toFixed(1)} 秒, 音声${narrated ? 'あり' : 'なし'})`)
 	const tweet = composeVideoTweet(data)

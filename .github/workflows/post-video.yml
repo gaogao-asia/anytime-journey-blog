@@ -84,7 +84,7 @@ jobs:
           git pull --rebase origin "$BASE_BRANCH"
           git push origin "HEAD:$BASE_BRANCH"
 
-      - name: 動画を保存 (YouTube ショートなどへの転用と確認用)
+      - name: 投稿した動画を保存 (YouTube ショートなどへの転用と確認用)
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -110,12 +110,29 @@ jobs:
           ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
         run: node scripts/generate-video.mjs
 
+      - name: 補充した台本を動画にして、読み上げを保存する
+        if: steps.script.outputs.created != ''
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ vars.ELEVENLABS_VOICE_ID }}
+          ID: ${{ steps.script.outputs.created }}
+        run: node scripts/post-video.mjs --id "$ID" --render-only --save-audio --out dist-video/review
+
+      - name: 確認用の動画を保存
+        if: steps.script.outputs.created != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-review
+          path: dist-video/review/v??????????.mp4
+          retention-days: 30
+
       - name: 台本を在庫に入れる (PR の作成、または直接コミット)
         if: steps.script.outputs.created != ''
         env:
           GH_TOKEN: ${{ github.token }}
           AUTO_PUBLISH: ${{ vars.VIDEO_AUTO_PUBLISH }}
           ID: ${{ steps.script.outputs.created }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           git add editorial/videos
           if [ "$AUTO_PUBLISH" = "true" ]; then
@@ -127,6 +144,8 @@ jobs:
             git commit -m "動画の台本を追加: $ID"
             git push origin video-script
             {
+              echo "動画は [実行結果の Artifacts]($RUN_URL) の video-review で確認できます。音声の読み間違いがないか聞いてください。投稿でも同じ音声を使います。"
+              echo
               echo "マージすると在庫に入り、火・木・土の夜に古い順で投稿されます。マージ後はブランチを削除してください。"
               echo
               echo '```json'

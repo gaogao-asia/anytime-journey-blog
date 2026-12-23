@@ -180,19 +180,21 @@ pnpm test                                                    # 単体テスト
 ```
 
 - 台本の素材は、公開済みの記事と、アプリ機能の紹介 (`editorial/video.yaml` の `app_topics`) を交互に使います。機能を変えたら `facts` も直してください。
+- 音声合成は毎回少し変わるので、確認した音声を `editorial/videos/audio/` に保存し、投稿でも同じものを使います。台本の文を直したら、次の `--save-audio` で直した文だけ作り直して、聞いてからコミットしてください。
 - **main に入った台本は、確認済みとして順に投稿されます。** 直したいときは JSON を編集し、やめたいときはファイルを削除します。
 - 作った動画は Actions の Artifacts に 30 日残ります。YouTube ショートや Instagram、TikTok にはここから手動で投稿できます。
 
-| 種類   | 名前                  | 用途                                         |
-| ------ | --------------------- | -------------------------------------------- |
-| secret | `X_API_KEY` ほか 4 つ | 記事の投稿と同じもの。無ければ動画を作るだけ |
-| secret | `ELEVENLABS_API_KEY`  | 読み上げ。無ければ音声なしの動画になる       |
-| 変数   | `ELEVENLABS_VOICE_ID` | 声を変えるとき                               |
-| 変数   | `VIDEO_AUTO_PUBLISH`  | `true` で、台本を確認なしで在庫に入れる      |
+| 種類   | 名前                  | 用途                                                   |
+| ------ | --------------------- | ------------------------------------------------------ |
+| secret | `X_API_KEY` ほか 4 つ | 記事の投稿と同じもの。無ければ動画を作るだけ           |
+| secret | `ELEVENLABS_API_KEY`  | 読み上げ。保存した音声も無ければ、音声なしの動画になる |
+| 変数   | `ELEVENLABS_VOICE_ID` | 声を変えるとき                                         |
+| 変数   | `VIDEO_AUTO_PUBLISH`  | `true` で、台本を確認なしで在庫に入れる                |
 
 ```bash
 node scripts/post-video.mjs --render-only            # 在庫の先頭を動画にするだけ (dist-video/ に出力。ffmpeg が必要)
 node scripts/post-video.mjs --render-only --id <id>  # 台本を指定する
+node scripts/post-video.mjs --render-only --save-audio --id <id>  # 足りない音声を作って保存する (ELEVENLABS_API_KEY が必要)
 node scripts/generate-video.mjs --force              # 台本を 1 本作る (ANTHROPIC_API_KEY が必要)
 ```
 
