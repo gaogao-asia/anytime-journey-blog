@@ -1,13 +1,13 @@
 name: Post video
 
-# 火・木・土の夜に、在庫の台本 (editorial/videos) を古い順に 1 本ずつ動画にして X に投稿する。
+# 火・土の夜に、在庫の台本 (editorial/videos) を古い順に 1 本ずつ動画にして X に投稿する。
 # そのあと在庫が足りなければ台本を 1 本作る。
 #   既定: 台本の PR を作成 (人が確認してマージすると在庫に入る)
 #   リポジトリ変数 VIDEO_AUTO_PUBLISH が true: デフォルトブランチへ直接コミットして在庫に入れる
 on:
   schedule:
-    # 火・木・土の 19:23 JST (cron は UTC)
-    - cron: '23 10 * * 2,4,6'
+    # 火・土の 19:23 JST (cron は UTC)
+    - cron: '23 10 * * 2,6'
   workflow_dispatch:
     inputs:
       id:
@@ -146,7 +146,7 @@ jobs:
             {
               echo "動画は [実行結果の Artifacts]($RUN_URL) の video-review で確認できます。音声の読み間違いがないか聞いてください。投稿でも同じ音声を使います。"
               echo
-              echo "マージすると在庫に入り、火・木・土の夜に古い順で投稿されます。マージ後はブランチを削除してください。"
+              echo "マージすると在庫に入り、火・土の夜に古い順で投稿されます。マージ後はブランチを削除してください。"
               echo
               echo '```json'
               cat "editorial/videos/$ID.json"
