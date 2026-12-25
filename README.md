@@ -93,10 +93,10 @@ draft: false
 
 ## 自動投稿の仕組み
 
-毎日 1 本、記事を生成して公開し、X に投稿し、note 用の原稿を作ります。
+月・水・金に 1 本ずつ記事を生成して公開し、X に投稿し、note 用の原稿を作ります。火・土は[短い動画](#x-の短い動画)を X に投稿します。
 
 ```
-daily-post.yml (毎日 06:17 JST)
+daily-post.yml (月・水・金 06:17 JST)
   ネタ選択 → 生成 → 検証 (落ちたら 1 回だけ再生成) → pnpm build → PR 作成 (または main へ直接コミット)
 post-to-x.yml (main に記事が入ったら)
   記事 URL が 200 を返すまで待つ (最大 15 分) → X に投稿 → 投稿済みを記録
@@ -167,6 +167,38 @@ pnpm test                                                    # 単体テスト
 ### X の二重投稿防止
 
 投稿すると `editorial/social/{slug}.json` の `x.postedAt` に日時を書いて main にコミットします。`postedAt` がある記事は再投稿しません。対象は公開から 3 日以内の未投稿の記事だけです (それより古い記事は Post to X を slug 指定で手動実行)。同じ文面の再投稿は X 側でも拒否され、その場合は投稿済みとして記録します。
+
+## X の短い動画
+
+火・土の 19:23 (JST) に、30 秒前後の縦型動画 (1080x1920) を公式 X アカウントに 1 本ずつ投稿します (`post-video.yml`)。
+
+```
+台本の在庫 (editorial/videos/*.json) の古い順に 1 本
+  → 検証 → 読み上げ (ElevenLabs) → 描画 (satori + ffmpeg) → X にアップロードして投稿 → 投稿済みを記録
+在庫が min_stock 本より少なければ、台本を 1 本作る
+  → PR を作成 (VIDEO_AUTO_PUBLISH が true なら main へ直接コミット)
+```
+
+- 台本の素材は、公開済みの記事と、アプリ機能の紹介 (`editorial/video.yaml` の `app_topics`) を交互に使います。機能を変えたら `facts` も直してください。
+- 音声合成は毎回少し変わるので、確認した音声を `editorial/videos/audio/` に保存し、投稿でも同じものを使います。台本の文を直したら、次の `--save-audio` で直した文だけ作り直して、聞いてからコミットしてください。
+- **main に入った台本は、確認済みとして順に投稿されます。** 直したいときは JSON を編集し、やめたいときはファイルを削除します。
+- 作った動画は Actions の Artifacts に 30 日残ります。YouTube ショートや Instagram、TikTok にはここから手動で投稿できます。
+
+| 種類   | 名前                  | 用途                                                   |
+| ------ | --------------------- | ------------------------------------------------------ |
+| secret | `X_API_KEY` ほか 4 つ | 記事の投稿と同じもの。無ければ動画を作るだけ           |
+| secret | `ELEVENLABS_API_KEY`  | 読み上げ。保存した音声も無ければ、音声なしの動画になる |
+| 変数   | `ELEVENLABS_VOICE_ID` | 声を変えるとき                                         |
+| 変数   | `VIDEO_AUTO_PUBLISH`  | `true` で、台本を確認なしで在庫に入れる                |
+
+```bash
+node scripts/post-video.mjs --render-only            # 在庫の先頭を動画にするだけ (dist-video/ に出力。ffmpeg が必要)
+node scripts/post-video.mjs --render-only --id <id>  # 台本を指定する
+node scripts/post-video.mjs --render-only --save-audio --id <id>  # 足りない音声を作って保存する (ELEVENLABS_API_KEY が必要)
+node scripts/generate-video.mjs --force              # 台本を 1 本作る (ANTHROPIC_API_KEY が必要)
+```
+
+止めるときは Actions → Post video → 「…」→ Disable workflow。
 
 ## ライセンス
 
