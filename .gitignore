@@ -24,3 +24,6 @@ pnpm-debug.log*
 .DS_Store
 
 node_modules
+
+# 投稿用に作った動画
+dist-video/

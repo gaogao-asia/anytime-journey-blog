@@ -9,7 +9,7 @@ const DEFAULT_EFFORT = 'high'
 const MAX_TOKENS = 32000
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01'
 
-export function createAnthropicCaller(env = process.env) {
+export function createAnthropicCaller(env = process.env, schema = OUTPUT_SCHEMA) {
 	const client = new Anthropic()
 	const model = env.ANTHROPIC_MODEL || DEFAULT_MODEL
 	const effort = env.ANTHROPIC_EFFORT || DEFAULT_EFFORT
@@ -26,7 +26,7 @@ export function createAnthropicCaller(env = process.env) {
 			cache_control: { type: 'ephemeral' },
 			system,
 			messages,
-			output_config: { effort, format: { type: 'json_schema', schema: OUTPUT_SCHEMA } }
+			output_config: { effort, format: { type: 'json_schema', schema } }
 		})
 		const message = await stream.finalMessage()
 
@@ -62,16 +62,19 @@ export function createFixtureCaller(files) {
 }
 
 /** POST_FIXTURE (カンマ区切りの JSON ファイル) があればフィクスチャ、無ければ実 API */
-export function createModelCaller(env = process.env) {
+export function createModelCaller(env = process.env, schema = OUTPUT_SCHEMA) {
 	if (env.POST_FIXTURE) return createFixtureCaller(env.POST_FIXTURE.split(',').map((f) => f.trim()))
-	return createAnthropicCaller(env)
+	return createAnthropicCaller(env, schema)
 }
 
 export function describeApiError(error) {
-	if (error instanceof Anthropic.AuthenticationError) return 'API キーが無効です (ANTHROPIC_API_KEY を確認してください)'
-	if (error instanceof Anthropic.RateLimitError) return 'レート制限に達しました。時間をおいて再実行してください'
+	if (error instanceof Anthropic.AuthenticationError)
+		return 'API キーが無効です (ANTHROPIC_API_KEY を確認してください)'
+	if (error instanceof Anthropic.RateLimitError)
+		return 'レート制限に達しました。時間をおいて再実行してください'
 	if (error instanceof Anthropic.BadRequestError) return `リクエストが不正です: ${error.message}`
 	if (error instanceof Anthropic.APIConnectionError) return `API に接続できません: ${error.message}`
-	if (error instanceof Anthropic.APIError) return `API エラー (HTTP ${error.status}): ${error.message}`
+	if (error instanceof Anthropic.APIError)
+		return `API エラー (HTTP ${error.status}): ${error.message}`
 	return error.message
 }

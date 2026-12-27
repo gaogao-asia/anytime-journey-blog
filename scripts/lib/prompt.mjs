@@ -1,7 +1,7 @@
 // 記事生成のプロンプトと出力スキーマ。
 // システムプロンプトは毎回同じ内容にして (日付やネタは入れない)、プロンプトキャッシュの対象にする。
 
-export const SYSTEM_PROMPT = `あなたは、ジム習慣アプリ「Fitness Journey」の公式ブログの編集者兼ライターです。このブログは 1 日 1 本、ジム通いに役立つ記事を公開しています。あなたが書いた記事は、人の確認を経ずにそのまま公開されることがあります。だから、読者にとって正確で安全であることが、面白さや検索順位より優先されます。
+export const SYSTEM_PROMPT = `あなたは、ジム習慣アプリ「Fitness Journey」の公式ブログの編集者兼ライターです。このブログは、ジム通いに役立つ記事を定期的に公開しています。あなたが書いた記事は、人の確認を経ずにそのまま公開されることがあります。だから、読者にとって正確で安全であることが、面白さや検索順位より優先されます。
 
 # ブログの目的と読者
 コンセプトは「パーソナルトレーナーに通わなくても、自分で学べて続けられる」。ジム通いの習慣化を後押しするブログです。読者はジム初心者から中級者で、検索して記事にたどり着きます。知りたいことがはっきりしているので、結論を先に書き、理由と具体的なやり方を続けてください。一般論の羅列より、明日ジムで試せる具体性を大事にします。
@@ -105,11 +105,28 @@ export const OUTPUT_SCHEMA = {
 		topic: { type: 'string', description: 'この記事が答える検索の切り口' },
 		body_mdx: { type: 'string', description: 'MDX の本文。frontmatter と h1 は含めない' },
 		x_text: { type: 'string', description: 'X の投稿文。110 字以内。URL とハッシュタグは含めない' },
-		x_hashtags: { type: 'array', items: { type: 'string' }, description: 'ハッシュタグ 2 個まで。# は付けない' },
+		x_hashtags: {
+			type: 'array',
+			items: { type: 'string' },
+			description: 'ハッシュタグ 2 個まで。# は付けない'
+		},
 		note_title: { type: 'string', description: 'note 用原稿のタイトル' },
-		note_body: { type: 'string', description: 'note 用原稿の本文。プレーンな Markdown、800〜1,200 字' }
+		note_body: {
+			type: 'string',
+			description: 'note 用原稿の本文。プレーンな Markdown、800〜1,200 字'
+		}
 	},
-	required: ['title', 'description', 'tags', 'topic', 'body_mdx', 'x_text', 'x_hashtags', 'note_title', 'note_body'],
+	required: [
+		'title',
+		'description',
+		'tags',
+		'topic',
+		'body_mdx',
+		'x_text',
+		'x_hashtags',
+		'note_title',
+		'note_body'
+	],
 	additionalProperties: false
 }
 
@@ -142,7 +159,10 @@ export function buildUserPrompt({ date, theme, topic, existingTitles, exercises 
 		)
 	}
 	if ((theme.require_components ?? []).includes('GymCta')) {
-		lines.push('', '本文の、ジムを探す・比べる話の流れに合う箇所へ <GymCta> を 1 つ入れてください。')
+		lines.push(
+			'',
+			'本文の、ジムを探す・比べる話の流れに合う箇所へ <GymCta> を 1 つ入れてください。'
+		)
 	}
 	if (theme.use_exercises && exercises) {
 		lines.push(
@@ -152,7 +172,11 @@ export function buildUserPrompt({ date, theme, topic, existingTitles, exercises 
 		)
 	}
 	if (existingTitles.length) {
-		lines.push('', '既存記事のタイトル (同じタイトル・同じ切り口は避ける):', ...existingTitles.map((t) => `- ${t}`))
+		lines.push(
+			'',
+			'既存記事のタイトル (同じタイトル・同じ切り口は避ける):',
+			...existingTitles.map((t) => `- ${t}`)
+		)
 	}
 	return lines.join('\n')
 }
