@@ -10,7 +10,7 @@ export interface Props {
 	description?: string
 	ogImage?: string | undefined
 	articleDate?: string | undefined
-	jsonLd?: Record<string, unknown> | undefined
+	jsonLd?: Record<string, unknown> | Record<string, unknown>[] | undefined
 }
 
 const { title, description = siteConfig.description, ogImage, articleDate, jsonLd } = Astro.props

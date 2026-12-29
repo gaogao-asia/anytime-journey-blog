@@ -246,6 +246,20 @@ async function mediaDuration(file) {
 	return Number(stdout)
 }
 
+/** ブログに置く軽い動画 (720x1280) と表紙の画像を作る。表紙は最初のコマ */
+export async function exportForWeb(file, { id, dir }) {
+	await fs.mkdir(dir, { recursive: true })
+	const out = (ext) => path.join(dir, `${id}.${ext}`)
+	const scale = ['-vf', 'scale=720:-2']
+	await Promise.all([
+		ffmpeg([
+			...['-i', file, ...scale, '-c:v', 'libx264', '-preset', 'slow', '-crf', '28'],
+			...['-c:a', 'aac', '-b:a', '64k', '-movflags', '+faststart', out('mp4')]
+		]),
+		ffmpeg(['-i', file, ...scale, '-frames:v', '1', '-q:v', '5', out('jpg')])
+	])
+}
+
 /** narrate が null なら無音の音声トラックを付ける。戻り値: { file, duration, narrated } */
 export async function renderVideo(video, { outDir, narrate = null }) {
 	await fs.mkdir(outDir, { recursive: true })
