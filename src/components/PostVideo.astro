@@ -1,0 +1,30 @@
+---
+// 記事の要点をまとめた縦型動画。再生するまで読み込まない (preload='none')
+import type { PostVideoData } from '@/utils/video'
+
+type Props = { video: PostVideoData }
+const { video } = Astro.props
+---
+
+<figure
+	class='mb-10 flex flex-col items-center gap-5 rounded-2xl bg-gray-100 p-5 dark:bg-gray-800 sm:flex-row sm:gap-8 sm:p-8'
+	data-pagefind-ignore
+>
+	<video
+		class='aspect-[9/16] w-52 flex-none rounded-xl bg-black'
+		controls
+		playsinline
+		preload='none'
+		width='720'
+		height='1280'
+		poster={video.poster}
+		src={video.src}
+		aria-label={`動画: ${video.title}`}></video>
+	<figcaption class='text-center sm:text-left'>
+		<p class='text-sm font-bold text-[#c2410c] dark:text-[#ff8a50]'>
+			動画でわかる要点（{video.duration}秒）
+		</p>
+		<p class='mt-1 text-xl font-bold'>{video.title}</p>
+		<p class='mt-2 text-sm opacity-80'>音声あり。文字だけでもわかります。</p>
+	</figcaption>
+</figure>

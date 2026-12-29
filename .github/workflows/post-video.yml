@@ -79,8 +79,11 @@ jobs:
         env:
           POSTED: ${{ steps.post.outputs.posted }}
         run: |
-          git add editorial/videos
-          git commit -m "動画の投稿を記録: $POSTED [skip ci]"
+          git add editorial/videos public/videos
+          # Netlify も [skip ci] を見てデプロイを省く。記事に動画を載せる回は付けない
+          skip=' [skip ci]'
+          if [ -f "public/videos/$POSTED.mp4" ]; then skip=''; fi
+          git commit -m "動画の投稿を記録: $POSTED$skip"
           git pull --rebase origin "$BASE_BRANCH"
           git push origin "HEAD:$BASE_BRANCH"
 

@@ -8,6 +8,7 @@ import { Image } from 'astro:assets'
 import CtaTop from '@/components/cta/CtaTop'
 import { siteConfig } from '@/data/site.config'
 import { LP_URL } from '@/utils'
+import type { PostVideoData } from '@/utils/video'
 
 type Props = {
 	id: CollectionEntry<'blog'>['id']
@@ -17,9 +18,10 @@ type Props = {
 	slug: CollectionEntry<'blog'>['slug']
 	// frontmatter の affiliate か、本文中のアフィリエイトリンク検出のどちらかで true
 	affiliate?: boolean
+	video?: PostVideoData | undefined
 }
 
-const { data, readTime, headings, id, slug, affiliate = data.affiliate } = Astro.props
+const { data, readTime, headings, id, slug, affiliate = data.affiliate, video } = Astro.props
 const { title, description, pubDate, heroImage, tags, category, format } = data
 
 const articleDate = pubDate.toISOString()
@@ -29,7 +31,7 @@ const ogImage = heroImage?.src ?? `/og/${slug}.png`
 const absolute = (path: string) => new URL(path, Astro.site).href
 const pageUrl = absolute(Astro.url.pathname)
 
-const jsonLd = {
+const article = {
 	'@context': 'https://schema.org',
 	'@type': 'BlogPosting',
 	headline: title,
@@ -50,6 +52,21 @@ const jsonLd = {
 		logo: { '@type': 'ImageObject', url: absolute(siteConfig.logo) }
 	}
 }
+const jsonLd = video
+	? [
+			article,
+			{
+				'@context': 'https://schema.org',
+				'@type': 'VideoObject',
+				name: video.title,
+				description: video.description,
+				thumbnailUrl: [absolute(video.poster)],
+				contentUrl: absolute(video.src),
+				uploadDate: video.postedAt ?? articleDate,
+				duration: `PT${video.duration}S`
+			}
+	  ]
+	: article
 ---
 
 <BaseLayout

@@ -179,9 +179,10 @@ pnpm test                                                    # 単体テスト
   → PR を作成 (VIDEO_AUTO_PUBLISH が true なら main へ直接コミット)
 ```
 
-- 台本の素材は、公開済みの記事と、アプリ機能の紹介 (`editorial/video.yaml` の `app_topics`) を交互に使います。機能を変えたら `facts` も直してください。
+- 台本の素材は、公開済みの記事 2 本につき、アプリ機能の紹介 (`editorial/video.yaml` の `app_topics`) 1 本です。割合は `rotation` で変えられます。機能を変えたら `facts` も直してください。
 - 音声合成は毎回少し変わるので、確認した音声を `editorial/videos/audio/` に保存し、投稿でも同じものを使います。台本の文を直したら、次の `--save-audio` で直した文だけ作り直して、聞いてからコミットしてください。
 - **main に入った台本は、確認済みとして順に投稿されます。** 直したいときは JSON を編集し、やめたいときはファイルを削除します。
+- 記事から作った動画は、投稿するときに軽くして `public/videos/` に置き、元の記事の冒頭に載せます。載せるのをやめるときは、台本の `web` と `public/videos/` のファイルを消します。
 - 作った動画は Actions の Artifacts に 30 日残ります。YouTube ショートや Instagram、TikTok にはここから手動で投稿できます。
 
 | 種類   | 名前                  | 用途                                                   |
@@ -195,6 +196,7 @@ pnpm test                                                    # 単体テスト
 node scripts/post-video.mjs --render-only            # 在庫の先頭を動画にするだけ (dist-video/ に出力。ffmpeg が必要)
 node scripts/post-video.mjs --render-only --id <id>  # 台本を指定する
 node scripts/post-video.mjs --render-only --save-audio --id <id>  # 足りない音声を作って保存する (ELEVENLABS_API_KEY が必要)
+node scripts/post-video.mjs --web --id <id>  # 投稿せずに、記事に載せる動画だけを作る
 node scripts/generate-video.mjs --force              # 台本を 1 本作る (ANTHROPIC_API_KEY が必要)
 ```
 

@@ -12,8 +12,10 @@ import GymCta from '@/components/mdx/GymCta'
 import Talk from '@/components/mdx/Talk'
 import TalkCta from '@/components/mdx/TalkCta'
 import Diagram from '@/components/mdx/Diagram'
+import PostVideo from '@/components/PostVideo'
 import CtaEnd from '@/components/cta/CtaEnd'
 import Disqus from '@/components/Disqus'
+import { getPostVideo } from '@/utils/video'
 import { disqusConfig } from '@/data/disqus.config'
 
 const posts = await getPosts()
@@ -41,6 +43,8 @@ const relatedPosts = getRelatedPosts(post)
 
 const { Content, headings, remarkPluginFrontmatter } = await post.render()
 
+const video = getPostVideo(post.slug)
+
 const disqusEnabled = disqusConfig.enabled
 
 // MDX 本文で import 無しに使えるコンポーネント
@@ -54,6 +58,7 @@ const affiliate = post.data.affiliate || hasAffiliateLink(post.body)
 	id={post.id}
 	slug={post.slug}
 	affiliate={affiliate}
+	video={video}
 	data={post.data}
 	headings={headings}
 	readTime={remarkPluginFrontmatter.minutesRead}
@@ -69,6 +74,7 @@ const affiliate = post.data.affiliate || hasAffiliateLink(post.body)
 
 		<!-- post -->
 		<article class='max-w-full w-full'>
+			{video && <PostVideo video={video} />}
 			<div class='prose prose-lg md:prose-xl dark:prose-invert mb-12 min-w-full'>
 				<Content components={mdxComponents} />
 			</div>

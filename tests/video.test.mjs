@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { ROOT } from '../scripts/lib/paths.mjs'
-import { loadRules } from '../scripts/lib/posts.mjs'
+import { loadPosts, loadRules } from '../scripts/lib/posts.mjs'
 import {
 	composeVideoTweet,
 	displayWidth,
@@ -202,4 +202,17 @@ test('読み上げの保存: 同じ文は保存した音声を使い、キーも
 	assert.equal(String(await savedNarrator(dir, ['あ'], null)('あ')), 'あ1')
 	assert.equal(savedNarrator(dir, ['あ', 'い'], null), null)
 	assert.equal(calls, 1)
+})
+
+test('記事に載せる動画: 実体と表紙があり、元の記事が存在する', () => {
+	const slugs = new Set(loadPosts(ROOT).map(({ slug }) => slug))
+	const scripts = loadVideos(ROOT).filter(({ data }) => data.web)
+	assert.ok(scripts.length > 0)
+	for (const { data } of scripts) {
+		assert.equal(data.source.kind, 'article', data.id)
+		assert.ok(slugs.has(data.source.ref), data.id)
+		assert.ok(data.web.duration > 0, data.id)
+		for (const ext of ['mp4', 'jpg'])
+			assert.ok(fs.existsSync(path.join(ROOT, 'public/videos', `${data.id}.${ext}`)), data.id)
+	}
 })
